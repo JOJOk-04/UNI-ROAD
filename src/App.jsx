@@ -4,16 +4,17 @@ import ProductCard from "./components/ProductCard";
 import Login from "./components/Login";
 import Navbar from "./components/Navbar";
 import FormularioPublicar from "./components/FormularioPublicar";
+import ProductoDetalle from "./components/ProductoDetalle"; // <- Faltaba importar esto
 import { supabase } from "./services/supabase";
 
 export default function App() {
+  const [productoSeleccionado, setProductoSeleccionado] = useState(null);
   const [usuario, setUsuario] = useState(null);
   const [cargandoSesion, setCargandoSesion] = useState(true);
   const [categoriaActiva, setCategoriaActiva] = useState("Todas");
   const [mostrarPublicar, setMostrarPublicar] = useState(false);
-  const [productos, setProductos] = useState([]); // Aquí se guardan los datos de la nube
+  const [productos, setProductos] = useState([]); 
 
-  // Función para descargar los productos de Supabase
   const cargarProductos = async () => {
     const { data, error } = await supabase.from("productos").select("*").order("creado_en", { ascending: false });
     if (!error && data) {
@@ -25,7 +26,7 @@ export default function App() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUsuario(session?.user ?? null);
       setCargandoSesion(false);
-      if (session?.user) cargarProductos(); // Descargar si ya hay sesión
+      if (session?.user) cargarProductos(); 
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -64,8 +65,13 @@ export default function App() {
 
           {productosFiltrados.length > 0 ? (
             <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 pb-10">
+              {/* Aquí es donde debe ir el mapeo para que se acomoden bien en pantalla */}
               {productosFiltrados.map((producto) => (
-                <ProductCard key={producto.id} producto={producto} />
+                <ProductCard 
+                  key={producto.id} 
+                  producto={producto} 
+                  onVerDetalle={setProductoSeleccionado} 
+                />
               ))}
             </section>
           ) : (
@@ -80,7 +86,16 @@ export default function App() {
         <FormularioPublicar 
           usuario={usuario} 
           onClose={() => setMostrarPublicar(false)} 
-          alPublicar={cargarProductos} // Refresca el catálogo al guardar
+          alPublicar={cargarProductos} 
+        />
+      )}
+
+      {/* Y aquí está tu ventana de detalles oculta esperando a que le den clic */}
+      {productoSeleccionado && (
+        <ProductoDetalle 
+          producto={productoSeleccionado} 
+          usuario={usuario} 
+          onClose={() => setProductoSeleccionado(null)} 
         />
       )}
     </div>
